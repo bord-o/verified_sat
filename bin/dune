@@ -1,0 +1,4 @@
+(executable
+ (public_name verified_sat)
+ (name main)
+ (libraries verified_sat))
