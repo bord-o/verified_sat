@@ -1,4 +1,6 @@
 (executable
  (public_name verified_sat)
  (name main)
+ (preprocess
+  (pps ppx_deriving.show))
  (libraries verified_sat))

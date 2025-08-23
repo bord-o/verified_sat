@@ -1,2 +1,6 @@
-(test
- (name test_verified_sat))
+(library
+ (name test_verified_sat)
+ (libraries verified_sat)
+ (inline_tests)
+ (preprocess
+  (pps ppx_expect ppx_inline_test)))

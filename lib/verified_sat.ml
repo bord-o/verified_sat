@@ -1,47 +1,6 @@
-type literal = Pos of int | Neg of int [@@deriving show]
-type sresult = Sat | Unsat [@@deriving show]
-type lformula = literal list list  [@@deriving show]
+include Formula
+include Dimacs
 
-let literalCompare l r =
-  match (l, r) with
-  | Pos n, Pos m -> compare n m
-  | Neg n, Neg m ->
-      compare m n
-      (* This is backward because the coefficient is always positive but the direction should be flipped *)
-  | Pos _, Neg _ -> 1
-  | Neg _, Pos _ -> -1
-
-module LiteralSet = Set.Make (struct
-  type t = literal
-
-  let compare = literalCompare
-end)
-
-module ClauseSet = Set.Make (struct
-    type t = LiteralSet.t
-
-  let compare = LiteralSet.compare
-end)
-
-module ClausePairSet = Set.Make (struct
-  type t = LiteralSet.t * LiteralSet.t
-
-  (* basic lexicographic ordering for pairs *)
-  let compare (a, b) (a', b') =
-    let a_comp = LiteralSet.compare a a' in
-    let b_comp = LiteralSet.compare b b' in
-    match (a_comp, b_comp) with 0, 0 -> 0 | -1, _ -> -1 | 0, -1 -> -1 | _ -> 1
-end)
-
-let formula_of_list f = ClauseSet.of_list (f |> List.map LiteralSet.of_list)
-let list_of_formula f = ( ClauseSet.fold (fun c acc -> LiteralSet.to_list c :: acc ) f [])
-
-type clause = LiteralSet.t
-type formula = ClauseSet.t
-type resolution_pairs = LiteralSet.t * LiteralSet.t
-
-let () = print_endline @@ show_literal (Pos 0)
-let opposite_lit = function Pos n -> Neg n | Neg n -> Pos n
 let has_empty_clause = ClauseSet.mem LiteralSet.empty
 let is_unit_clause c = LiteralSet.cardinal c = 1
 
@@ -62,7 +21,7 @@ let unit_prop_step f uc =
     in
     let neg_lit = opposite_lit uc in
     let neg_filt =
-    pos_filt |> ClauseSet.filter (fun c -> LiteralSet.mem neg_lit c)
+      pos_filt |> ClauseSet.filter (fun c -> LiteralSet.mem neg_lit c)
     in
     ClauseSet.union
       (ClauseSet.diff pos_filt neg_filt)
@@ -133,7 +92,7 @@ let resolve f =
   ClauseSet.union additions sans_lit
 
 let rec dp f =
-  (* print_endline @@ (f |> list_of_formula |> show_lformula); *)
+  print_endline @@ (f |> ClauseSet.cardinal |> string_of_int);
   (* ignore @@ read_line (); *)
   if ClauseSet.cardinal f = 0 then Sat
   else if has_empty_clause f then Unsat
@@ -141,7 +100,3 @@ let rec dp f =
   else if has_unit_prop f then dp (unit_prop f)
   else if has_literal_elim f then dp (literal_elim f)
   else dp (resolve f)
-
-
-
-  
